@@ -5,6 +5,7 @@ import json
 import math
 import re
 from bisect import bisect_right
+from calendar import monthrange
 from collections import Counter
 from datetime import date, datetime, time, timedelta, timezone
 from itertools import groupby
@@ -213,43 +214,46 @@ def chart_spans(start, end, longitude):
         start = stop
 
 
-def fortune_age_fields(ages_in_days):
-    ages = []
-    for total_days in ages_in_days:
-        years, remainder = divmod(total_days, 360)
-        months, days = divmod(remainder, 30)
-        ages.append({"years": years, "months": months, "days": days})
-    if len(ages) == 1:
-        return {"start_age": ages[0]}
-    return {"start_age_range": ages}
+def birth_midpoint(windows):
+    remaining = sum((end - start for start, end in windows), timedelta()) / 2
+    for start, end in windows[:-1]:
+        duration = end - start
+        if remaining < duration:
+            return start + remaining
+        remaining -= duration
+    return windows[-1][0] + remaining
 
 
-def major_fortunes(first, last, year_pillar, month_pillar, gender):
-    if year_pillar is None or month_pillar is None:
-        return None
+def major_fortunes(windows, zone, longitude, gender):
+    instant = birth_midpoint(windows)
+    chart = pillars_at(instant, longitude)
+    year_pillar, month_pillar = chart["year"], chart["month"]
 
     yang_year = STEMS.index(year_pillar[0]) % 2 == 0
     forward = yang_year == (gender == "male")
     step = 1 if forward else -1
-    first_beijing = first.astimezone(BEIJING_TIME).replace(tzinfo=None)
-    last_beijing = last.astimezone(BEIJING_TIME).replace(tzinfo=None)
-    next_term = bisect_right(SOLAR_TERMS, first_beijing)
+    beijing = instant.astimezone(BEIJING_TIME).replace(tzinfo=None)
+    next_term = bisect_right(SOLAR_TERMS, beijing)
     term = SOLAR_TERMS[next_term if forward else next_term - 1]
     # 三个实际日折一岁，按一年 360 天换算，即 12 分钟折一个起运日。
-    start_days = sorted({
-        (abs(term - point) + FORTUNE_DAY / 2) // FORTUNE_DAY
-        for point in (first_beijing, last_beijing)
-    })
+    start_days = (abs(term - beijing) + FORTUNE_DAY / 2) // FORTUNE_DAY
+    months, days = divmod(start_days, 30)
+    birthday = instant.astimezone(zone).date()
+    year, month_index = divmod(birthday.year * 12 + birthday.month - 1 + months, 12)
+    month = month_index + 1
+    month_day = min(birthday.day, monthrange(year, month)[1])
+    first_year = (date(year, month, month_day) + timedelta(days=days)).year
     stem, branch = STEMS.index(month_pillar[0]), BRANCHES.index(month_pillar[1])
     return {
         "direction": "forward" if forward else "backward",
-        **fortune_age_fields(start_days),
+        "estimated": windows[0][0] != windows[-1][1],
         "cycles": [
             {
-                "pillar": ganzhi(stem + index * step, branch + index * step),
-                **fortune_age_fields([age + (index - 1) * 3600 for age in start_days]),
+                "pillar": ganzhi(stem + (index + 1) * step, branch + (index + 1) * step),
+                "start_year": first_year + index * 10,
+                "end_year": first_year + (index + 1) * 10,
             }
-            for index in range(1, 11)
+            for index in range(10)
         ],
     }
 
@@ -289,7 +293,7 @@ def cast(calendar, date_value, time_value, zone_value, leap_month=None, *, longi
         "gender": gender,
         "pillars": pillars,
         "day_master": day_pillar[0],
-        "dayun": major_fortunes(first, last, pillars["year"], pillars["month"], gender),
+        "dayun": major_fortunes(windows, zone, longitude, gender),
         "longitude": longitude,
         "solar_time_range": [
             apparent_solar_time(point, longitude).isoformat(timespec="seconds") for point in (first, last)

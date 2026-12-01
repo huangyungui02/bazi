@@ -58,11 +58,12 @@ class ApparentSolarTimeTest(unittest.TestCase):
         self.assertEqual((after["pillars"]["year"], after["pillars"]["month"]), ("甲辰", "丙寅"))
 
     def test_range_marks_year_and_month_pending_across_a_term(self):
-        result = cast("solar", "2024-02-04", "16:27-16:28", "Asia/Shanghai", longitude=102.7, gender="male")
+        result = cast("solar", "2024-02-04", "16:27-16:29", "Asia/Shanghai", longitude=102.7, gender="male")
+        midpoint = cast("solar", "2024-02-04", "16:28", "Asia/Shanghai", longitude=102.7, gender="male")
 
         self.assertIsNone(result["pillars"]["year"])
         self.assertIsNone(result["pillars"]["month"])
-        self.assertIsNone(result["dayun"])
+        self.assertEqual(result["dayun"], {**midpoint["dayun"], "estimated": True})
 
     def test_named_zone_uses_birth_date_daylight_saving_offset(self):
         cases = (
@@ -114,27 +115,23 @@ class MajorFortunesTest(unittest.TestCase):
         backward = cast(*args, longitude=102.7, gender="female")["dayun"]
 
         self.assertEqual(forward["direction"], "forward")
-        self.assertEqual(forward["start_age"], {"years": 1, "months": 1, "days": 27})
+        self.assertFalse(forward["estimated"])
         self.assertEqual([cycle["pillar"] for cycle in forward["cycles"]], [
             "辛亥", "壬子", "癸丑", "甲寅", "乙卯", "丙辰", "丁巳", "戊午", "己未", "庚申",
         ])
-        self.assertEqual(forward["cycles"][1]["start_age"], {"years": 11, "months": 1, "days": 27})
+        self.assertEqual(forward["cycles"][0], {"pillar": "辛亥", "start_year": 2003, "end_year": 2013})
+        self.assertEqual(forward["cycles"][1], {"pillar": "壬子", "start_year": 2013, "end_year": 2023})
         self.assertEqual(backward["direction"], "backward")
-        self.assertEqual(backward["start_age"], {"years": 8, "months": 10, "days": 19})
-        self.assertEqual(backward["cycles"][0]["pillar"], "己酉")
+        self.assertEqual(backward["cycles"][0], {"pillar": "己酉", "start_year": 2011, "end_year": 2021})
 
-    def test_yin_year_reverses_direction_and_ranges_propagate(self):
-        args = ("solar", "2002-11-04", "11:00-13:00", "Asia/Shanghai")
-        result = cast(*args, longitude=102.7, gender="male")["dayun"]
-        self.assertEqual(result["start_age_range"], [
-            {"years": 1, "months": 1, "days": 17},
-            {"years": 1, "months": 1, "days": 27},
-        ])
-        self.assertEqual(result["cycles"][1]["start_age_range"], [
-            {"years": 11, "months": 1, "days": 17},
-            {"years": 11, "months": 1, "days": 27},
-        ])
+    def test_estimated_fortunes_use_midpoint_and_roll_over_calendar_year(self):
+        result = cast("solar", "2002-11-04", "08:00-12:00", "Asia/Shanghai", longitude=102.7, gender="male")
+        midpoint = cast("solar", "2002-11-04", "10:00", "Asia/Shanghai", longitude=102.7, gender="male")
 
+        self.assertEqual(result["dayun"], {**midpoint["dayun"], "estimated": True})
+        self.assertEqual(result["dayun"]["cycles"][0], {"pillar": "辛亥", "start_year": 2004, "end_year": 2014})
+
+    def test_yin_year_reverses_direction(self):
         args = ("solar", "2023-11-04", "11", "Asia/Shanghai")
         self.assertEqual(cast(*args, longitude=102.7, gender="male")["dayun"]["direction"], "backward")
         self.assertEqual(cast(*args, longitude=102.7, gender="female")["dayun"]["direction"], "forward")
