@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from scripts.paipan import birth_timezone, cast
+from scripts.paipan import BirthTime, cast
 
 
 class ApparentSolarTimeTest(unittest.TestCase):
@@ -75,7 +75,7 @@ class ApparentSolarTimeTest(unittest.TestCase):
         )
         for zone, date, offset in cases:
             with self.subTest(zone=zone, date=date):
-                instant = datetime.fromisoformat(date).replace(tzinfo=birth_timezone(zone))
+                instant = datetime.fromisoformat(date).replace(tzinfo=BirthTime.load_timezone(zone))
                 self.assertEqual(instant.strftime("%z"), offset)
 
     def test_timezone_rejects_numeric_offsets(self):
