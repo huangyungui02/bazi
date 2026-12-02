@@ -27,13 +27,13 @@ description: 问询出生信息，按公历或农历排出八字四柱和大运�
 
 ## 排盘
 
-用 Python 3.9 或更新版本运行 [scripts/paipan.py](scripts/paipan.py)。命令中的脚本路径相对于此 Skill 目录。可使用 `python3`，也可使用指向同版本 Python 的 `python`。联网查到经度和所需时区后，排盘脚本可离线运行，无需安装第三方包。
+用 Python 3.9 或更新版本运行 [scripts/chart.py](scripts/chart.py)。命令中的脚本路径相对于此 Skill 目录。可使用 `python3`，也可使用指向同版本 Python 的 `python`。联网查到经度和所需时区后，排盘脚本可离线运行，无需安装第三方包。
 
 ```sh
-python3 scripts/paipan.py --calendar solar --date 2002-11-04 --time 11:00 --timezone=Asia/Shanghai --longitude 102.7 --gender male
-python3 scripts/paipan.py --calendar solar --date 1990-07-01 --time 11:00-13:00 --timezone=Asia/Shanghai --longitude 102.7 --gender female
-python3 scripts/paipan.py --calendar lunar --date 2023-02-01 --leap-month --time 11:00-13:00 --timezone=Asia/Shanghai --longitude 102.7 --gender male
-python3 scripts/paipan.py --calendar solar --date 2005-07-23 --time 08:37 --timezone=America/New_York --longitude -73.9692 --gender female
+python3 scripts/chart.py --calendar solar --date 2002-11-04 --time 11:00 --timezone=Asia/Shanghai --longitude 102.7 --gender male
+python3 scripts/chart.py --calendar solar --date 1990-07-01 --time 11:00-13:00 --timezone=Asia/Shanghai --longitude 102.7 --gender female
+python3 scripts/chart.py --calendar lunar --date 2023-02-01 --leap-month --time 11:00-13:00 --timezone=Asia/Shanghai --longitude 102.7 --gender male
+python3 scripts/chart.py --calendar solar --date 2005-07-23 --time 08:37 --timezone=America/New_York --longitude -73.9692 --gender female
 ```
 
 公历或农历输入年份支持 1900–2099。日期用 `YYYY-MM-DD`。必填的 `--time` 接受 `HH:MM` 或 `HH:MM-HH:MM`，省略分钟的 `HH` 等同于 `HH:00`。区间包含起点，终点为边界。终点早于起点时视为次日，也可以用 `24:00` 表示当天结束。区分普通月和闰月时使用 `--regular-month` 或 `--leap-month`。时区参数统一写成 `--timezone=值`。
@@ -48,7 +48,7 @@ python3 scripts/paipan.py --calendar solar --date 2005-07-23 --time 08:37 --time
 
 ## 命局分析
 
-排盘后附上命局解读。先读取 [命理分析参考](references/命理分析参考.md)，用脚本的 `chart_details` 展示盘面，再针对这个命局说明判断依据。
+排盘后附上命局解读。先读取 [命理分析参考](references/analysis-reference.md)，用脚本的 `chart_details` 展示盘面，再针对这个命局说明判断依据。
 
 - **藏干与十神**。在四柱表中列出天干十神和各支藏干，藏干按脚本顺序写成「戊（食神）、辛（正财）」等形式。日干标为「日主」。
 - **五行旺衰**。从实际月令入手，交代五行各自的强弱和影响最大的干支。用透干、通根和生克解释力量差异。只展开会影响判断的地支关系，合化有依据时再据此调整。出现次数只用来说明分布。
