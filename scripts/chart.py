@@ -8,7 +8,7 @@ from bisect import bisect_right
 from calendar import monthrange
 from collections import Counter
 from datetime import date, datetime, time, timedelta, timezone
-from itertools import combinations, groupby
+from itertools import groupby
 from pathlib import Path
 from zipfile import ZipFile
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -27,20 +27,6 @@ TEN_GODS = (
     ("比肩", "劫财"), ("食神", "伤官"), ("偏财", "正财"),
     ("七杀", "正官"), ("偏印", "正印"),
 )
-BRANCH_PAIRS = {
-    "六合": ("子丑", "寅亥", "卯戌", "辰酉", "巳申", "午未"),
-    "六冲": ("子午", "丑未", "寅申", "卯酉", "辰戌", "巳亥"),
-    "相刑": ("子卯",),
-    "三刑支对": ("寅巳", "巳申", "申寅", "丑戌", "戌未", "未丑"),
-    "自刑": ("辰辰", "午午", "酉酉", "亥亥"),
-    "六害": ("子未", "丑午", "寅巳", "卯辰", "申亥", "酉戌"),
-    "六破": ("子酉", "丑辰", "寅亥", "卯午", "巳申", "未戌"),
-}
-BRANCH_TRIPLES = {
-    "三刑": ("寅巳申", "丑戌未"),
-    "三合": ("申子辰", "亥卯未", "寅午戌", "巳酉丑"),
-    "三会": ("亥子丑", "寅卯辰", "巳午未", "申酉戌"),
-}
 JIAZI_DAY = date(2000, 1, 7)
 J2000_UTC = datetime(2000, 1, 1, 12)
 ONE_SECOND = timedelta(seconds=1)
@@ -240,20 +226,6 @@ class ChartDetails:
             },
         }
 
-    def _branch_relations(self, size, rules):
-        signatures = {
-            kind: {"".join(sorted(pattern)) for pattern in patterns}
-            for kind, patterns in rules.items()
-        }
-        result = []
-        for positions in combinations(self.pillars, size):
-            symbols = [self.pillars[position][1] for position in positions]
-            signature = "".join(sorted(symbols))
-            for kind, patterns in signatures.items():
-                if signature in patterns:
-                    result.append({"type": kind, "positions": list(positions), "symbols": symbols})
-        return result
-
     def as_dict(self, day_pillar_varies):
         details = {
             position: self._pillar_details(position, pillar)
@@ -265,10 +237,6 @@ class ChartDetails:
             ],
             "day_pillar_varies": day_pillar_varies,
             "pillars": details,
-            "branch_relations": (
-                self._branch_relations(2, BRANCH_PAIRS)
-                + self._branch_relations(3, BRANCH_TRIPLES)
-            ),
         }
 
 
