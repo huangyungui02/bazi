@@ -74,3 +74,19 @@ python3 scripts/chart.py --calendar solar --date 2005-07-23 --time 08:37 --timez
 - 写入前先对文件名做安全清理，并检查是否已有同名档案；若已存在，先核对公历出生日期与性别，请用户确认是覆盖更新还是另起区分名。
 - 档案仅保存静态的基础盘面与核心摘要，不写入带时效性的流年分析。
 - 保存完成后，在回复末尾简要告知用户档案已保存（注明命主称呼），以后直接报称呼即可复用，无需重新排盘。
+
+## 流年、流月与流日查询
+
+分析未来流年、流月走势、流日干支或具体某日的岁运作用时，使用 [scripts/transit.py](scripts/transit.py) 获取精确干支与交节时间（UTC+8，支持 1900–2099 年），避免凭记忆推算出错。脚本同时提供同名 Python 函数（`get_years`、`get_months`、`get_days`、`get_day_detail`）与以下子命令：
+
+```sh
+python3 scripts/transit.py years --start-year 2026 --end-year 2030
+python3 scripts/transit.py months --year 2026
+python3 scripts/transit.py days --year 2026 --month 5
+python3 scripts/transit.py day --year 2026 --month 5 --day 5
+```
+
+- `years`：返回区间内每个流年的干支及立春起止时刻。
+- `months`：按干支年返回全部 12 个节气月（立春寅月至次年小寒丑月）的干支及精确起止时刻。
+- `days`：返回指定公历月每一天的日柱干支与农历日期，并标出当月交节日。
+- `day`：返回指定公历日的流年、流月与流日干支；遇交节日同时返回交节前后的流年与流月干支。
