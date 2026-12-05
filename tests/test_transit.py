@@ -4,11 +4,11 @@ import sys
 import unittest
 from pathlib import Path
 
-from scripts.transit import get_day_detail, get_days, get_months, get_years
+from skills.bazi.scripts.transit import get_day_detail, get_days, get_months, get_years
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "scripts" / "transit.py"
+SCRIPT = ROOT / "skills" / "bazi" / "scripts" / "transit.py"
 
 
 class TransitQueryTest(unittest.TestCase):

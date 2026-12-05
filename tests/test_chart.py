@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from scripts.chart import BirthTime, analyze_branch_relations, analyze_stem_combinations, cast
+from skills.bazi.scripts.chart import BirthTime, analyze_branch_relations, analyze_stem_combinations, cast
 
 
 class ApparentSolarTimeTest(unittest.TestCase):
@@ -97,7 +97,7 @@ class ApparentSolarTimeTest(unittest.TestCase):
         self.assertEqual(local["pillars"], utc["pillars"])
 
     def test_cli_requires_longitude_time_and_gender(self):
-        script = Path(__file__).resolve().parents[1] / "scripts" / "chart.py"
+        script = Path(__file__).resolve().parents[1] / "skills" / "bazi" / "scripts" / "chart.py"
         result = subprocess.run(
             [sys.executable, str(script), "--calendar", "solar", "--date", "2002-11-04", "--timezone=Asia/Shanghai"],
             capture_output=True,

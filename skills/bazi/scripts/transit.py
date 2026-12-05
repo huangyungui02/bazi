@@ -5,9 +5,9 @@ import json
 from calendar import monthrange
 from datetime import date, datetime, time, timedelta
 
-try:
-    from scripts.chart import BRANCHES, CALENDAR, JIAZI_DAY, STEMS
-except ImportError:
+if __package__:
+    from .chart import BRANCHES, CALENDAR, JIAZI_DAY, STEMS
+else:
     from chart import BRANCHES, CALENDAR, JIAZI_DAY, STEMS
 
 
