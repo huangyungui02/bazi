@@ -24,7 +24,6 @@ time: HH:MM 或 HH:MM-HH:MM
 timezone: Asia/Shanghai
 birthplace: 出生地点（城市/区县）
 longitude: 102.7
-longitude_source: 经度来源（城区代表经度注明「近似」）
 day_pillar_varies: false
 has_pending_pillar: false
 updated_at: YYYY-MM-DD

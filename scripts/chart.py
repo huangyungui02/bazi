@@ -27,6 +27,62 @@ TEN_GODS = (
     ("比肩", "劫财"), ("食神", "伤官"), ("偏财", "正财"),
     ("七杀", "正官"), ("偏印", "正印"),
 )
+STEM_WU_HE = (
+    frozenset(("甲", "己")),
+    frozenset(("乙", "庚")),
+    frozenset(("丙", "辛")),
+    frozenset(("丁", "壬")),
+    frozenset(("戊", "癸")),
+)
+LIU_HE = (
+    frozenset(("子", "丑")),
+    frozenset(("寅", "亥")),
+    frozenset(("卯", "戌")),
+    frozenset(("辰", "酉")),
+    frozenset(("巳", "申")),
+    frozenset(("午", "未")),
+)
+SAN_HE = (
+    ("申", "子", "辰"),
+    ("亥", "卯", "未"),
+    ("寅", "午", "戌"),
+    ("巳", "酉", "丑"),
+)
+SAN_HUI = (
+    ("亥", "子", "丑"),
+    ("寅", "卯", "辰"),
+    ("巳", "午", "未"),
+    ("申", "酉", "戌"),
+)
+LIU_CHONG = (
+    frozenset(("子", "午")),
+    frozenset(("丑", "未")),
+    frozenset(("寅", "申")),
+    frozenset(("卯", "酉")),
+    frozenset(("辰", "戌")),
+    frozenset(("巳", "亥")),
+)
+SAN_XING = (
+    (("寅", "巳", "申"), (frozenset(("寅", "巳")), frozenset(("巳", "申")))),
+    (("丑", "戌", "未"), (frozenset(("丑", "戌")), frozenset(("戌", "未")))),
+)
+SELF_XING = frozenset(("辰", "午", "酉", "亥"))
+LIU_HAI = (
+    frozenset(("子", "未")),
+    frozenset(("丑", "午")),
+    frozenset(("寅", "巳")),
+    frozenset(("卯", "辰")),
+    frozenset(("申", "亥")),
+    frozenset(("酉", "戌")),
+)
+LIU_PO = (
+    frozenset(("子", "酉")),
+    frozenset(("丑", "辰")),
+    frozenset(("寅", "亥")),
+    frozenset(("卯", "午")),
+    frozenset(("巳", "申")),
+    frozenset(("未", "戌")),
+)
 JIAZI_DAY = date(2000, 1, 7)
 J2000_UTC = datetime(2000, 1, 1, 12)
 ONE_SECOND = timedelta(seconds=1)
@@ -188,6 +244,93 @@ class BirthTime:
         return self.windows[-1][0] + remaining
 
 
+def analyze_stem_combinations(pillars):
+    """识别原局已知柱位间的天干五合。"""
+    ordered = [
+        (position, pillars[position][0])
+        for position in ("year", "month", "day", "hour")
+        if pillars.get(position)
+    ]
+    result = []
+    for left_index in range(len(ordered)):
+        pos1, stem1 = ordered[left_index]
+        for right_index in range(left_index + 1, len(ordered)):
+            pos2, stem2 = ordered[right_index]
+            if frozenset((stem1, stem2)) in STEM_WU_HE:
+                result.append({"positions": [pos1, pos2], "relation": f"{stem1}{stem2}合"})
+    return result
+
+
+def analyze_branch_relations(pillars):
+    """识别原局已知柱位间的七类地支关系：六合、三合（含半合/拱合）、三会、六冲、相刑、六害、六破。"""
+    ordered = [
+        (position, pillars[position][1])
+        for position in ("year", "month", "day", "hour")
+        if pillars.get(position)
+    ]
+
+    liu_he, liu_chong, liu_hai, liu_po, xing = [], [], [], [], []
+    for left_index in range(len(ordered)):
+        pos1, branch1 = ordered[left_index]
+        for right_index in range(left_index + 1, len(ordered)):
+            pos2, branch2 = ordered[right_index]
+            pair = frozenset((branch1, branch2))
+            if pair in LIU_HE:
+                liu_he.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}合"})
+            if pair in LIU_CHONG:
+                liu_chong.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}冲"})
+            if pair in LIU_HAI:
+                liu_hai.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}害"})
+            if pair in LIU_PO:
+                liu_po.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}破"})
+            if pair == frozenset(("子", "卯")):
+                xing.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}刑"})
+            if branch1 == branch2 and branch1 in SELF_XING:
+                xing.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}自刑"})
+
+    for group, partial_pairs in SAN_XING:
+        matched = [(pos, branch) for pos, branch in ordered if branch in group]
+        if len({branch for _, branch in matched}) == 3:
+            branches = "".join(branch for _, branch in matched)
+            xing.append({"positions": [pos for pos, _ in matched], "relation": f"{branches}三刑"})
+        else:
+            for left_index in range(len(matched)):
+                pos1, branch1 = matched[left_index]
+                for right_index in range(left_index + 1, len(matched)):
+                    pos2, branch2 = matched[right_index]
+                    if frozenset((branch1, branch2)) in partial_pairs:
+                        xing.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}刑"})
+
+    san_he = []
+    for group in SAN_HE:
+        middle = group[1]
+        matched = [(pos, branch) for pos, branch in ordered if branch in group]
+        present = {branch for _, branch in matched}
+        branches = "".join(branch for _, branch in matched)
+        if len(present) == 3:
+            san_he.append({"positions": [pos for pos, _ in matched], "relation": f"{branches}三合"})
+        elif len(present) == 2:
+            kind = "半合" if middle in present else "拱合"
+            san_he.append({"positions": [pos for pos, _ in matched], "relation": f"{branches}{kind}"})
+
+    san_hui = []
+    for group in SAN_HUI:
+        matched = [(pos, branch) for pos, branch in ordered if branch in group]
+        if len({branch for _, branch in matched}) == 3:
+            branches = "".join(branch for _, branch in matched)
+            san_hui.append({"positions": [pos for pos, _ in matched], "relation": f"{branches}三会"})
+
+    return {
+        "liu_he": liu_he,
+        "san_he": san_he,
+        "san_hui": san_hui,
+        "liu_chong": liu_chong,
+        "xing": xing,
+        "liu_hai": liu_hai,
+        "liu_po": liu_po,
+    }
+
+
 class ChartDetails:
     """从排出的四柱提取供解读使用的结构资料。"""
 
@@ -237,6 +380,8 @@ class ChartDetails:
             ],
             "day_pillar_varies": day_pillar_varies,
             "pillars": details,
+            "stem_combinations": analyze_stem_combinations(self.pillars),
+            "branch_relations": analyze_branch_relations(self.pillars),
         }
 
 
@@ -371,7 +516,6 @@ class Chart:
             "day_master": day_pillar[0],
             "chart_details": ChartDetails(pillars).as_dict(day_pillar_varies=len(day_durations) > 1),
             "dayun": self._major_fortunes(),
-            "longitude": self.longitude,
             "solar_time_range": [
                 self._apparent_solar_time(point).isoformat(timespec="seconds") for point in (first, last)
             ],
