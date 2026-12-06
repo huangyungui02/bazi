@@ -12,17 +12,20 @@ npx skills add huangyungui02/bazi --skill bazi -a codex -g
 
 去掉 `-g` 可安装到当前项目。CLI 安装 `skills/bazi/` 中的 Skill 文件。仓库根目录的 README 和测试留在源码仓库中。
 
-## 排盘档案
+## 排盘档案与长期记忆
 
-档案保存在用户本地目录，供更新 Skill 后继续查阅。首次存档时会创建目录。
+长期记忆与排盘档案保存在用户本地数据目录，供更新 Skill 后继续查阅。首次写入时会创建目录。
 
-| 系统 | 默认档案目录 |
+- `<数据根目录>/memory.md`：记录用户的默认昵称、档案人物关系及明确提到的近期状况。
+- `<数据根目录>/archives/<称呼>.md`：保存各命主的静态基础排盘与核心结论。
+
+| 系统 | 默认数据根目录 |
 | --- | --- |
 | Windows | `%LOCALAPPDATA%\bazi` |
 | macOS | `~/Library/Application Support/bazi` |
 | Linux | `$XDG_DATA_HOME/bazi`，未设置时为 `~/.local/share/bazi` |
 
-如果旧版曾把档案保存在 `data/`，可将其中的 Markdown 档案复制到新目录。在仓库根目录运行 `python3 skills/bazi/scripts/archive_dir.py` 可查看实际路径。Windows 上也可用 `py -3`。
+如果旧版曾把档案直接保存在 `data/` 或数据根目录下，可将其中的命主 Markdown 档案移动到新目录的 `archives/` 子目录下。在仓库根目录运行 `python3 skills/bazi/scripts/archive_dir.py` 可查看实际路径。Windows 上也可用 `py -3`。
 
 ## 数据来源
 
