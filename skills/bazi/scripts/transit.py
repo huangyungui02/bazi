@@ -72,17 +72,17 @@ def get_years(start_year, end_year):
         start_dt = _term_at(year, 1)
         end_dt = _term_at(year + 1, 1)
         years.append({
-            "year": year,
-            "pillar": _year_pillar(year),
-            "start_term": "立春",
-            "start_time": _format_term(start_dt),
-            "end_time": _format_term(end_dt),
+            "年份": year,
+            "干支": _year_pillar(year),
+            "起始节气": "立春",
+            "开始时间": _format_term(start_dt),
+            "结束时间": _format_term(end_dt),
         })
     return {
-        "timezone": "UTC+8",
-        "start_year": start_year,
-        "end_year": end_year,
-        "years": years,
+        "时区": "UTC+8",
+        "起始年份": start_year,
+        "结束年份": end_year,
+        "流年": years,
     }
 
 
@@ -100,17 +100,17 @@ def get_months(year):
         start_dt = _term_at(start_year, start_term_idx)
         end_dt = _term_at(end_year, end_term_idx)
         months.append({
-            "index": offset + 1,
-            "pillar": _month_pillar(year, offset),
-            "start_term": SOLAR_TERM_NAMES[start_term_idx],
-            "start_time": _format_term(start_dt),
-            "end_time": _format_term(end_dt),
+            "序号": offset + 1,
+            "干支": _month_pillar(year, offset),
+            "起始节气": SOLAR_TERM_NAMES[start_term_idx],
+            "开始时间": _format_term(start_dt),
+            "结束时间": _format_term(end_dt),
         })
     return {
-        "timezone": "UTC+8",
-        "year": year,
-        "year_pillar": _year_pillar(year),
-        "months": months,
+        "时区": "UTC+8",
+        "年份": year,
+        "年柱": _year_pillar(year),
+        "流月": months,
     }
 
 
@@ -122,26 +122,26 @@ def get_days(year, month):
 
     term_dt = _term_at(year, month - 1)
     term_name = SOLAR_TERM_NAMES[month - 1]
-    term_info = {"name": term_name, "time": _format_term(term_dt)}
+    term_info = {"节气": term_name, "时刻": _format_term(term_dt)}
 
     days = []
     total_days = monthrange(year, month)[1]
     for day_num in range(1, total_days + 1):
         current = date(year, month, day_num)
         item = {
-            "date": current.isoformat(),
-            "lunar_date": CALENDAR.format_lunar_date(current),
-            "day_pillar": _day_pillar(current),
+            "公历日期": current.isoformat(),
+            "农历日期": CALENDAR.format_lunar_date(current),
+            "日柱": _day_pillar(current),
         }
         if current == term_dt.date():
-            item["solar_term"] = term_info
+            item["交节"] = term_info
         days.append(item)
     return {
-        "timezone": "UTC+8",
-        "year": year,
-        "month": month,
-        "solar_term": term_info,
-        "days": days,
+        "时区": "UTC+8",
+        "年份": year,
+        "月份": month,
+        "交节": term_info,
+        "流日": days,
     }
 
 
@@ -158,28 +158,28 @@ def get_day_detail(year, month, day):
     is_term_day = target == term_dt.date()
 
     result = {
-        "timezone": "UTC+8",
-        "date": target.isoformat(),
-        "lunar_date": CALENDAR.format_lunar_date(target),
-        "day_pillar": _day_pillar(target),
-        "is_solar_term_day": is_term_day,
+        "时区": "UTC+8",
+        "公历日期": target.isoformat(),
+        "农历日期": CALENDAR.format_lunar_date(target),
+        "日柱": _day_pillar(target),
+        "是否交节日": is_term_day,
     }
     if not is_term_day:
         year_pillar, month_pillar = _year_month_at(datetime.combine(target, time(12, 0)))
-        result["year_pillar"] = year_pillar
-        result["month_pillar"] = month_pillar
+        result["年柱"] = year_pillar
+        result["月柱"] = month_pillar
         return result
 
     before_year, before_month = _year_month_at(term_dt - timedelta(seconds=1))
     after_year, after_month = _year_month_at(term_dt)
-    result["solar_term"] = {"name": term_name, "time": _format_term(term_dt)}
-    result["before_solar_term"] = {
-        "year_pillar": before_year,
-        "month_pillar": before_month,
+    result["交节"] = {"节气": term_name, "时刻": _format_term(term_dt)}
+    result["交节前"] = {
+        "年柱": before_year,
+        "月柱": before_month,
     }
-    result["after_solar_term"] = {
-        "year_pillar": after_year,
-        "month_pillar": after_month,
+    result["交节后"] = {
+        "年柱": after_year,
+        "月柱": after_month,
     }
     return result
 

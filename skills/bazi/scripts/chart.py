@@ -27,12 +27,23 @@ TEN_GODS = (
     ("比肩", "劫财"), ("食神", "伤官"), ("偏财", "正财"),
     ("七杀", "正官"), ("偏印", "正印"),
 )
+TWELVE_STAGES = (
+    "长生", "沐浴", "冠带", "临官", "帝旺", "衰",
+    "病", "死", "墓", "绝", "胎", "养",
+)
+CHANG_SHENG_START = dict(zip(STEMS, "亥午寅酉寅酉巳子申卯"))
 STEM_WU_HE = (
     frozenset(("甲", "己")),
     frozenset(("乙", "庚")),
     frozenset(("丙", "辛")),
     frozenset(("丁", "壬")),
     frozenset(("戊", "癸")),
+)
+STEM_SI_CHONG = (
+    frozenset(("甲", "庚")),
+    frozenset(("乙", "辛")),
+    frozenset(("丙", "壬")),
+    frozenset(("丁", "癸")),
 )
 LIU_HE = (
     frozenset(("子", "丑")),
@@ -83,6 +94,8 @@ LIU_PO = (
     frozenset(("巳", "申")),
     frozenset(("未", "戌")),
 )
+PILLAR_NAMES = ("年柱", "月柱", "日柱", "时柱")
+GENDER_LABELS = {"male": "男", "female": "女"}
 JIAZI_DAY = date(2000, 1, 7)
 J2000_UTC = datetime(2000, 1, 1, 12)
 ONE_SECOND = timedelta(seconds=1)
@@ -244,28 +257,34 @@ class BirthTime:
         return self.windows[-1][0] + remaining
 
 
-def analyze_stem_combinations(pillars):
-    """识别原局已知柱位间的天干五合。"""
+def analyze_stem_relations(pillars):
+    """识别原局已知柱位间的两类天干关系：天干五合、天干四冲。"""
     ordered = [
         (position, pillars[position][0])
-        for position in ("year", "month", "day", "hour")
+        for position in PILLAR_NAMES
         if pillars.get(position)
     ]
-    result = []
+    wu_he, si_chong = [], []
     for left_index in range(len(ordered)):
         pos1, stem1 = ordered[left_index]
         for right_index in range(left_index + 1, len(ordered)):
             pos2, stem2 = ordered[right_index]
-            if frozenset((stem1, stem2)) in STEM_WU_HE:
-                result.append({"positions": [pos1, pos2], "relation": f"{stem1}{stem2}合"})
-    return result
+            pair = frozenset((stem1, stem2))
+            if pair in STEM_WU_HE:
+                wu_he.append({"柱位": [pos1, pos2], "关系": f"{stem1}{stem2}合"})
+            if pair in STEM_SI_CHONG:
+                si_chong.append({"柱位": [pos1, pos2], "关系": f"{stem1}{stem2}冲"})
+    return {
+        "五合": wu_he,
+        "四冲": si_chong,
+    }
 
 
 def analyze_branch_relations(pillars):
     """识别原局已知柱位间的七类地支关系：六合、三合（含半合/拱合）、三会、六冲、相刑、六害、六破。"""
     ordered = [
         (position, pillars[position][1])
-        for position in ("year", "month", "day", "hour")
+        for position in PILLAR_NAMES
         if pillars.get(position)
     ]
 
@@ -276,30 +295,30 @@ def analyze_branch_relations(pillars):
             pos2, branch2 = ordered[right_index]
             pair = frozenset((branch1, branch2))
             if pair in LIU_HE:
-                liu_he.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}合"})
+                liu_he.append({"柱位": [pos1, pos2], "关系": f"{branch1}{branch2}合"})
             if pair in LIU_CHONG:
-                liu_chong.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}冲"})
+                liu_chong.append({"柱位": [pos1, pos2], "关系": f"{branch1}{branch2}冲"})
             if pair in LIU_HAI:
-                liu_hai.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}害"})
+                liu_hai.append({"柱位": [pos1, pos2], "关系": f"{branch1}{branch2}害"})
             if pair in LIU_PO:
-                liu_po.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}破"})
+                liu_po.append({"柱位": [pos1, pos2], "关系": f"{branch1}{branch2}破"})
             if pair == frozenset(("子", "卯")):
-                xing.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}刑"})
+                xing.append({"柱位": [pos1, pos2], "关系": f"{branch1}{branch2}刑"})
             if branch1 == branch2 and branch1 in SELF_XING:
-                xing.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}自刑"})
+                xing.append({"柱位": [pos1, pos2], "关系": f"{branch1}{branch2}自刑"})
 
     for group, partial_pairs in SAN_XING:
         matched = [(pos, branch) for pos, branch in ordered if branch in group]
         if len({branch for _, branch in matched}) == 3:
             branches = "".join(branch for _, branch in matched)
-            xing.append({"positions": [pos for pos, _ in matched], "relation": f"{branches}三刑"})
+            xing.append({"柱位": [pos for pos, _ in matched], "关系": f"{branches}三刑"})
         else:
             for left_index in range(len(matched)):
                 pos1, branch1 = matched[left_index]
                 for right_index in range(left_index + 1, len(matched)):
                     pos2, branch2 = matched[right_index]
                     if frozenset((branch1, branch2)) in partial_pairs:
-                        xing.append({"positions": [pos1, pos2], "relation": f"{branch1}{branch2}刑"})
+                        xing.append({"柱位": [pos1, pos2], "关系": f"{branch1}{branch2}刑"})
 
     san_he = []
     for group in SAN_HE:
@@ -308,27 +327,36 @@ def analyze_branch_relations(pillars):
         present = {branch for _, branch in matched}
         branches = "".join(branch for _, branch in matched)
         if len(present) == 3:
-            san_he.append({"positions": [pos for pos, _ in matched], "relation": f"{branches}三合"})
+            san_he.append({"柱位": [pos for pos, _ in matched], "关系": f"{branches}三合"})
         elif len(present) == 2:
             kind = "半合" if middle in present else "拱合"
-            san_he.append({"positions": [pos for pos, _ in matched], "relation": f"{branches}{kind}"})
+            san_he.append({"柱位": [pos for pos, _ in matched], "关系": f"{branches}{kind}"})
 
     san_hui = []
     for group in SAN_HUI:
         matched = [(pos, branch) for pos, branch in ordered if branch in group]
         if len({branch for _, branch in matched}) == 3:
             branches = "".join(branch for _, branch in matched)
-            san_hui.append({"positions": [pos for pos, _ in matched], "relation": f"{branches}三会"})
+            san_hui.append({"柱位": [pos for pos, _ in matched], "关系": f"{branches}三会"})
 
     return {
-        "liu_he": liu_he,
-        "san_he": san_he,
-        "san_hui": san_hui,
-        "liu_chong": liu_chong,
-        "xing": xing,
-        "liu_hai": liu_hai,
-        "liu_po": liu_po,
+        "六合": liu_he,
+        "三合": san_he,
+        "三会": san_hui,
+        "六冲": liu_chong,
+        "相刑": xing,
+        "六害": liu_hai,
+        "六破": liu_po,
     }
+
+
+def twelve_stage(stem, branch):
+    """按阳干顺行、阴干逆行（戊随丙、己随丁）查询十二长生阶段。"""
+    stem_index = STEMS.index(stem)
+    start_index = BRANCHES.index(CHANG_SHENG_START[stem])
+    branch_index = BRANCHES.index(branch)
+    step = 1 if stem_index % 2 == 0 else -1
+    return TWELVE_STAGES[(branch_index - start_index) * step % len(BRANCHES)]
 
 
 class ChartDetails:
@@ -336,7 +364,7 @@ class ChartDetails:
 
     def __init__(self, pillars):
         self.pillars = {position: pillar for position, pillar in pillars.items() if pillar}
-        self.day_stem = self.pillars["day"][0]
+        self.day_stem = self.pillars["日柱"][0]
 
     def _ten_god(self, stem):
         day_index, stem_index = STEMS.index(self.day_stem), STEMS.index(stem)
@@ -349,24 +377,26 @@ class ChartDetails:
         stem_index = STEMS.index(stem)
         hidden = [
             {
-                "stem": item,
-                "qi": qi,
-                "element": ELEMENTS[STEMS.index(item) // 2],
-                "ten_god": self._ten_god(item),
+                "干": item,
+                "气": qi,
+                "五行": ELEMENTS[STEMS.index(item) // 2],
+                "十神": self._ten_god(item),
             }
             for item, qi in zip(HIDDEN_STEMS[branch], ("本气", "中气", "余气"))
         ]
         return {
-            "stem": {
-                "name": stem,
-                "element": ELEMENTS[stem_index // 2],
-                "ten_god": "日主" if position == "day" else self._ten_god(stem),
+            "天干": {
+                "干": stem,
+                "五行": ELEMENTS[stem_index // 2],
+                "十神": "日主" if position == "日柱" else self._ten_god(stem),
             },
-            "branch": {
-                "name": branch,
-                "element": hidden[0]["element"],
-                "hidden_stems": hidden,
+            "地支": {
+                "支": branch,
+                "五行": hidden[0]["五行"],
+                "藏干": hidden,
             },
+            "地势": twelve_stage(self.day_stem, branch),
+            "自坐": twelve_stage(stem, branch),
         }
 
     def as_dict(self, day_pillar_varies):
@@ -375,13 +405,13 @@ class ChartDetails:
             for position, pillar in self.pillars.items()
         }
         return {
-            "pending_pillars": [
-                name for name in ("year", "month", "day", "hour") if name not in details
+            "待定柱": [
+                name for name in PILLAR_NAMES if name not in details
             ],
-            "day_pillar_varies": day_pillar_varies,
-            "pillars": details,
-            "stem_combinations": analyze_stem_combinations(self.pillars),
-            "branch_relations": analyze_branch_relations(self.pillars),
+            "日柱变动": day_pillar_varies,
+            "各柱": details,
+            "天干关系": analyze_stem_relations(self.pillars),
+            "地支关系": analyze_branch_relations(self.pillars),
         }
 
 
@@ -473,13 +503,13 @@ class Chart:
         first_year = (date(year, month, month_day) + timedelta(days=days)).year
         stem, branch = STEMS.index(month_pillar[0]), BRANCHES.index(month_pillar[1])
         return {
-            "direction": "forward" if forward else "backward",
-            "estimated": windows[0][0] != windows[-1][1],
-            "cycles": [
+            "排法": "顺排" if forward else "逆排",
+            "估算": windows[0][0] != windows[-1][1],
+            "运程": [
                 {
-                    "pillar": self._ganzhi(stem + (index + 1) * step, branch + (index + 1) * step),
-                    "start_year": first_year + index * 10,
-                    "end_year": first_year + (index + 1) * 10,
+                    "干支": self._ganzhi(stem + (index + 1) * step, branch + (index + 1) * step),
+                    "起运年份": first_year + index * 10,
+                    "止运年份": first_year + (index + 1) * 10,
                 }
                 for index in range(10)
             ],
@@ -498,25 +528,25 @@ class Chart:
         # max 在时长相等时保留先出现的日柱。
         day_pillar = max(day_durations, key=day_durations.get)
         pillars = {
-            "year": next(iter(year_pillars)) if len(year_pillars) == 1 else None,
-            "month": next(iter(month_pillars)) if len(month_pillars) == 1 else None,
-            "day": day_pillar,
+            "年柱": next(iter(year_pillars)) if len(year_pillars) == 1 else None,
+            "月柱": next(iter(month_pillars)) if len(month_pillars) == 1 else None,
+            "日柱": day_pillar,
         }
         if len(hour_pillars) == 1:
-            pillars["hour"] = next(iter(hour_pillars))
+            pillars["时柱"] = next(iter(hour_pillars))
         first = min(start for start, _ in windows)
         last = max(end for _, end in windows)
         return {
-            "solar_date": self.birth.day.isoformat(),
-            "lunar_date": CALENDAR.format_lunar_date(self.birth.day),
-            "local_time": self.birth.label,
-            "timezone": self.birth.zone_name,
-            "gender": self.gender,
-            "pillars": pillars,
-            "day_master": day_pillar[0],
-            "chart_details": ChartDetails(pillars).as_dict(day_pillar_varies=len(day_durations) > 1),
-            "dayun": self._major_fortunes(),
-            "solar_time_range": [
+            "公历日期": self.birth.day.isoformat(),
+            "农历日期": CALENDAR.format_lunar_date(self.birth.day),
+            "钟表时间": self.birth.label,
+            "时区": self.birth.zone_name,
+            "性别": GENDER_LABELS[self.gender],
+            "四柱": pillars,
+            "日主": day_pillar[0],
+            "命盘详情": ChartDetails(pillars).as_dict(day_pillar_varies=len(day_durations) > 1),
+            "大运": self._major_fortunes(),
+            "真太阳时范围": [
                 self._apparent_solar_time(point).isoformat(timespec="seconds") for point in (first, last)
             ],
         }
