@@ -1,6 +1,6 @@
 # 排盘与分析输出格式
 
-排盘并完成分析后，按本文件的结构组织回复。直接使用标准 Markdown 标题、表格与列表，不依赖 HTML 标签（如 `<br>`）。排盘规则见 [SKILL.md](../SKILL.md)，命理依据见 [analysis-reference.md](analysis-reference.md)。
+仅在**需要排盘时**（首次排盘、修正重排，或用户明确要求输出完整排盘）按本文件的结构组织回复；若已有排盘（如命中已保存档案，或用户已直接提供排盘），直接针对问题分析即可，无需套用本模板。直接使用标准 Markdown 标题、表格与列表，不依赖 HTML 标签（如 `<br>`）。排盘规则见 [SKILL.md](../SKILL.md)，命理依据见 [analysis-reference.md](analysis-reference.md)。
 
 ## 章节顺序
 
